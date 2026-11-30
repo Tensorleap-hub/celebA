@@ -1,5 +1,4 @@
 from typing import Tuple, List
-import tensorflow as tf
 import pandas as pd
 
 # Tensorleap imports
@@ -42,30 +41,24 @@ def split_by_partition(df_attr):
     return df_train, df_valid, df_test
 
 
-def df_to_tf_dataset(df_train, df_valid, df_test):
-    tf_train = tf.data.Dataset.from_tensor_slices((df_train.index.values, df_train.values))
-    tf_valid = tf.data.Dataset.from_tensor_slices((df_valid.index.values, df_valid.values))
-    tf_test = tf.data.Dataset.from_tensor_slices((df_test.index.values, df_test.values))
-    return tf_train, tf_valid, tf_test
+def to_samples(df) -> dict:
+    """ The subset's image file names and their attribute rows, indexed by sample idx """
+    return dict(fnames=df.index.values, values=df.values)
 
 
 def preprocess_data():
     df_atrr = load_data()
     cols = df_atrr.columns
     df_train, df_valid, df_test = split_by_partition(df_atrr)  # split subsets
-    tf_train = tf.data.Dataset.from_tensor_slices((df_train.index.values, df_train.values))
-    tf_valid = tf.data.Dataset.from_tensor_slices((df_valid.index.values, df_valid.values))
-    tf_test = tf.data.Dataset.from_tensor_slices((df_test.index.values, df_test.values))
-
-    return tf_train, tf_valid, tf_test, cols
+    return to_samples(df_train), to_samples(df_valid), to_samples(df_test), cols
 
 
 # TL Preprocess Function:
 @tensorleap_preprocess()
 def preprocess_response() -> List[PreprocessResponse]:
-    tf_train, tf_valid, tf_test, cols = preprocess_data()
+    train, valid, test, cols = preprocess_data()
 
-    train = PreprocessResponse(length=train_size, data=dict(tf_data=tf_train, columns=cols), state=DataStateType.training)
-    val = PreprocessResponse(length=val_size, data=dict(tf_data=tf_valid, columns=cols), state=DataStateType.validation)
-    test = PreprocessResponse(length=test_size, data=dict(tf_data=tf_test, columns=cols), state=DataStateType.test)
+    train = PreprocessResponse(length=train_size, data=dict(**train, columns=cols), state=DataStateType.training)
+    val = PreprocessResponse(length=val_size, data=dict(**valid, columns=cols), state=DataStateType.validation)
+    test = PreprocessResponse(length=test_size, data=dict(**test, columns=cols), state=DataStateType.test)
     return [train, val, test]
