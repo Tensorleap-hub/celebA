@@ -15,10 +15,7 @@ from celebA.config import *
 
 @tensorleap_input_encoder('image', channel_dim=-1)
 def input_encoder(idx: int, preprocess: PreprocessResponse) -> np.ndarray:
-    tf_data = preprocess.data['tf_data']
-    sample = next(iter(tf_data.skip(idx)))
-
-    fname = sample[0].numpy().decode('utf-8')
+    fname = preprocess.data['fnames'][idx]
     fpath = image_path + f'/{fname}'
     fpath = _download(fpath)
     image = Image.open(fpath)
@@ -36,10 +33,8 @@ def input_encoder(idx: int, preprocess: PreprocessResponse) -> np.ndarray:
 
 
 def get_sample_row(idx: int, preprocess: Union[PreprocessResponse, list]) -> pd.Series:
-    tf_data = preprocess.data['tf_data']
     cols = preprocess.data['columns']
-    sample = next(iter(tf_data.skip(idx)))
-    labels_values = sample[1].numpy().astype(np.int32)
+    labels_values = preprocess.data['values'][idx].astype(np.int32)
     return pd.Series(index=cols, data=labels_values[:len(cols)])
 
 
